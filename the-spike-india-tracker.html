@@ -1,0 +1,169 @@
+# the-spike-india-tracker.html
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>The Spike India — Match & Speed Tracker</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+</head>
+<body class="bg-slate-950 text-slate-100 min-h-screen font-sans">
+  <div class="max-w-3xl mx-auto px-4 py-8">
+    <header class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 mb-8 border-b border-slate-800 pb-4">
+      <div>
+        <h1 class="text-2xl font-extrabold tracking-tight text-amber-400">THE SPIKE INDIA TRACKER</h1>
+        <p class="text-sm text-slate-400">Win / Loss &amp; Peak Spike Speed (km/h) Log • @T_thespikeindia</p>
+      </div>
+      <button id="clearAllBtn" class="text-xs text-rose-400 hover:text-rose-300 underline self-start sm:self-auto">Reset All Data</button>
+    </header>
+
+    <section class="grid grid-cols-2 sm:grid-cols-4 gap-3 mb-8">
+      <div class="bg-slate-900 border border-slate-800 rounded-xl p-4">
+        <p class="text-xs uppercase text-slate-400">Record (W - L)</p>
+        <p id="recordStat" class="text-2xl font-bold mt-1">0W - 0L</p>
+      </div>
+      <div class="bg-slate-900 border border-slate-800 rounded-xl p-4">
+        <p class="text-xs uppercase text-slate-400">Win Rate</p>
+        <p id="winRateStat" class="text-2xl font-bold text-emerald-400 mt-1">0%</p>
+      </div>
+      <div class="bg-slate-900 border border-slate-800 rounded-xl p-4">
+        <p class="text-xs uppercase text-slate-400">Best Spike</p>
+        <p id="bestSpeedStat" class="text-2xl font-bold text-amber-400 mt-1">0 km/h</p>
+      </div>
+      <div class="bg-slate-900 border border-slate-800 rounded-xl p-4">
+        <p class="text-xs uppercase text-slate-400">Avg Speed</p>
+        <p id="avgSpeedStat" class="text-2xl font-bold text-sky-400 mt-1">0 km/h</p>
+      </div>
+    </section>
+
+    <form id="matchForm" class="bg-slate-900 border border-slate-800 rounded-xl p-5 mb-8 space-y-4">
+      <h2 class="text-lg font-semibold text-white">Log New Match</h2>
+      <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+        <div>
+          <label class="block text-xs text-slate-400 mb-1">Result</label>
+          <select id="resultInput" class="w-full bg-slate-800 border border-slate-700 rounded-lg px-3 py-2 text-sm focus:outline-none focus:border-amber-400">
+            <option value="WIN">WIN</option><option value="LOSS">LOSS</option>
+          </select>
+        </div>
+        <div>
+          <label class="block text-xs text-slate-400 mb-1">Top Spike Speed (km/h)</label>
+          <input id="speedInput" type="number" step="0.1" min="50" max="300" placeholder="e.g. 168.5" required class="w-full bg-slate-800 border border-slate-700 rounded-lg px-3 py-2 text-sm focus:outline-none focus:border-amber-400" />
+        </div>
+        <div>
+          <label class="block text-xs text-slate-400 mb-1">Character</label>
+          <select id="charInput" class="w-full bg-slate-800 border border-slate-700 rounded-lg px-3 py-2 text-sm focus:outline-none focus:border-amber-400">
+            <option value="Nishikawa">Nishikawa</option><option value="Black Thunder Nishikawa">Black Thunder Nishikawa</option><option value="Ryuhyeon">Ryuhyeon</option><option value="Jenny">Jenny</option><option value="Lucas">Lucas</option><option value="Sara">Sara</option><option value="Raul">Raul</option><option value="Other">Other</option>
+          </select>
+        </div>
+        <div>
+          <label class="block text-xs text-slate-400 mb-1">Opponent / Mode</label>
+          <input id="opponentInput" type="text" placeholder="e.g. Colosseum / Seonrim High" required class="w-full bg-slate-800 border border-slate-700 rounded-lg px-3 py-2 text-sm focus:outline-none focus:border-amber-400" />
+        </div>
+      </div>
+      <div>
+        <label class="block text-xs text-slate-400 mb-1">YouTube Proof Link (Optional)</label>
+        <input id="videoInput" type="url" placeholder="https://youtube.com/..." class="w-full bg-slate-800 border border-slate-700 rounded-lg px-3 py-2 text-sm focus:outline-none focus:border-amber-400" />
+      </div>
+      <button type="submit" class="w-full bg-amber-400 hover:bg-amber-300 text-slate-950 font-bold py-2.5 rounded-lg text-sm transition">Save Match</button>
+    </form>
+
+    <section>
+      <div class="flex items-center justify-between mb-3">
+        <h2 class="text-lg font-semibold">Match History</h2>
+        <select id="filterChar" class="bg-slate-900 border border-slate-800 rounded-lg px-3 py-1.5 text-xs text-slate-300">
+          <option value="ALL">All Characters</option><option value="Nishikawa">Nishikawa</option><option value="Black Thunder Nishikawa">Black Thunder Nishikawa</option><option value="Ryuhyeon">Ryuhyeon</option><option value="Jenny">Jenny</option><option value="Lucas">Lucas</option><option value="Sara">Sara</option><option value="Raul">Raul</option><option value="Other">Other</option>
+        </select>
+      </div>
+      <div id="matchList" class="space-y-3"></div>
+    </section>
+  </div>
+
+  <script>
+    const STORAGE_KEY = 'thespikeindia_matches_v1';
+    let matches = JSON.parse(localStorage.getItem(STORAGE_KEY) || '[]');
+
+    const form = document.getElementById('matchForm');
+    const matchList = document.getElementById('matchList');
+    const filterChar = document.getElementById('filterChar');
+
+    function saveAndRender() {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(matches));
+      renderStats();
+      renderList();
+    }
+
+    function renderStats() {
+      const wins = matches.filter(m => m.result === 'WIN').length;
+      const losses = matches.filter(m => m.result === 'LOSS').length;
+      const total = matches.length;
+      const winRate = total ? Math.round((wins / total) * 100) : 0;
+      const bestSpeed = total ? Math.max(...matches.map(m => m.speed)).toFixed(1) : '0';
+      const avgSpeed = total ? (matches.reduce((sum, m) => sum + m.speed, 0) / total).toFixed(1) : '0';
+      document.getElementById('recordStat').textContent = `${wins}W - ${losses}L`;
+      document.getElementById('winRateStat').textContent = `${winRate}%`;
+      document.getElementById('bestSpeedStat').textContent = `${bestSpeed} km/h`;
+      document.getElementById('avgSpeedStat').textContent = `${avgSpeed} km/h`;
+    }
+
+    function renderList() {
+      const selected = filterChar.value;
+      const filtered = selected === 'ALL' ? matches : matches.filter(m => m.char === selected);
+      if (!filtered.length) {
+        matchList.innerHTML = `<p class="text-sm text-slate-500 text-center py-6 bg-slate-900/50 rounded-xl border border-slate-800">No matches logged yet.</p>`;
+        return;
+      }
+      matchList.innerHTML = filtered.map(m => `
+        <div class="bg-slate-900 border border-slate-800 rounded-xl p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <div class="flex items-center gap-3">
+            <span class="px-2.5 py-1 rounded-md text-xs font-bold ${m.result === 'WIN' ? 'bg-emerald-500/20 text-emerald-400' : 'bg-rose-500/20 text-rose-400'}">${m.result}</span>
+            <div>
+              <p class="font-semibold text-sm text-white">${m.char} <span class="text-slate-400 font-normal">vs ${m.opponent}</span></p>
+              <p class="text-xs text-slate-400">${m.date}${m.video ? ` • <a href="${m.video}" target="_blank" rel="noopener noreferrer" class="text-amber-400 hover:underline">Watch Clip</a>` : ''}</p>
+            </div>
+          </div>
+          <div class="flex items-center justify-between sm:justify-end gap-4">
+            <span class="text-base font-bold text-amber-400">${m.speed.toFixed(1)} km/h</span>
+            <button onclick="deleteMatch(${m.id})" class="text-xs text-slate-500 hover:text-rose-400">Delete</button>
+          </div>
+        </div>
+      `).join('');
+    }
+
+    window.deleteMatch = function(id) {
+      matches = matches.filter(m => m.id !== id);
+      saveAndRender();
+    };
+
+    form.addEventListener('submit', (e) => {
+      e.preventDefault();
+      const speed = parseFloat(document.getElementById('speedInput').value);
+      if (!Number.isFinite(speed) || speed < 50 || speed > 300) {
+        alert('Enter a spike speed between 50 and 300 km/h.');
+        return;
+      }
+      const newMatch = {
+        id: Date.now(),
+        result: document.getElementById('resultInput').value,
+        speed,
+        char: document.getElementById('charInput').value,
+        opponent: document.getElementById('opponentInput').value.trim(),
+        video: document.getElementById('videoInput').value.trim(),
+        date: new Date().toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' })
+      };
+      matches.unshift(newMatch);
+      form.reset();
+      saveAndRender();
+    });
+
+    filterChar.addEventListener('change', renderList);
+    document.getElementById('clearAllBtn').addEventListener('click', () => {
+      if (confirm('Clear all saved matches?')) {
+        matches = [];
+        saveAndRender();
+      }
+    });
+    
+    saveAndRender();
+  </script>
+</body>
+</html>
